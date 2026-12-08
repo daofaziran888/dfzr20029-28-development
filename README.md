@@ -78,6 +78,19 @@ npm run dev
 - 列表接口统一返回 `{ items, total, page, size }`，动作接口统一返回 `{ ok, message }`。
 - 状态流转只允许在 `app/services` 里改，路由层不做业务判断。
 
+## 资源中断与恢复
+
+针对「入口文档已到达、生产脚本却 404/离线」和「脚本能加载、业务来源查询失败」两类故障，做了分层恢复：
+
+- **脚本资源故障页**：`frontend/index.html` 内联了零依赖故障外壳。入口模块脚本加载失败时（捕获阶段监听脚本 `error`，另有 12 秒挂载兜底），在原 URL（如 `/source`）直接渲染故障页：
+  - `[data-testid="recovery-page"]` 容器带 `data-failure-kind="resource"`，与业务接口错误区分；
+  - `[data-testid="recovery-target-name"]` / `[data-testid="recovery-target-path"]` / `[data-testid="recovery-target"]` 标明目标模块与书签地址；
+  - `[data-testid="recovery-retry"]`（可见文案「重试」，别名 `[data-testid="retry"]`、`[data-testid="retry-entry"]`）只做**一轮**受控的入口脚本重新注入（`data-attempts` 记录轮次，busy 守卫保证只有一个实例），不做任何自动循环刷新；成功后 Vue 在原路由挂载，故障外壳移出 DOM。
+- **业务接口故障态**：`WorkbenchView.vue` 把列表分为 `loading / ready / error` 三态。来源查询失败时显示 `[data-testid="list-error"]`（`data-failure-kind="api"`，带 `data-error-kind` 与 `data-error-status`）和 `[data-testid="list-retry"]`（别名 `[data-testid="retry-list"]`）；只有接口成功且 `items` 为 0 才显示 `[data-testid="list-empty"]`，离线绝不会被误判为「暂无记录」。重试每次只发起一次新读取。
+- **凭据 / 收据 / 新旧两端交接**：`/recovery`（`RecoveryView.vue`）配合后端 `/api/recovery/*`（`app/routers/recovery.py`、`app/recovery_store.py`）实现。值班员凭已领用凭据核对旧版受理端（`old`）与新版恢复端（`new`）的完整收据：任一端先齐备即先领取并在目标模块幂等恢复一段办理（凭据标记去重），另一端上线后继续领取、核对移交、交回旧凭据；恢复请求只携带凭据，不携带登记正文，所有调用记入审计（`browser_body_replays` 与审计表可核对浏览器是否重传正文）。故障页凭据框（`[data-testid="recovery-credential-input"]`）或 URL 的 `credential/ticket/rc` 参数可把凭据带入一次点击的恢复闭环。
+- **书签兼容**：`/source` 等 20 个模块路由保持不变，新增 `/recovery` 与未知书签兜底面板；Vite dev/preview 均有 SPA 回退与 `/api` 代理；后端在 `frontend/dist` 存在时还会同源托管构建产物并对非 API 路径回退 `index.html`，发布或回滚后旧书签仍可直接打开，缺失的哈希脚本返回 404 从而被故障外壳识别。
+- 未提交的登记表单只存在于组件内存，恢复流程不持久化、不重放任何登记正文。
+
 ## 工作台使用
 
 分类器在本机用带标签的反馈样本构建 TF-IDF 向量，按余弦相似度寻找邻近样本。样本不足或类别分数接近时转人工复核，复核记录会进入后续预测。无需模型密钥。

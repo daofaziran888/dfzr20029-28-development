@@ -4,9 +4,558 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>网络舆情智能预警平台</title>
+    <style>
+      /* 故障页样式完全内联：生产脚本（含全局 CSS）取不到时，故障页仍可辨认、可点击。 */
+      .rf,
+      .rf * {
+        box-sizing: border-box;
+      }
+      .rf {
+        min-height: 100vh;
+        margin: 0;
+        padding: clamp(20px, 5vw, 64px) 16px;
+        background: linear-gradient(160deg, #eef4ee 0%, #f6f8fb 55%, #eef2f7 100%);
+        color: #192e27;
+        font-family: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      }
+      .rf[hidden] {
+        display: none !important;
+      }
+      .rf-card {
+        max-width: 720px;
+        margin: 0 auto;
+        background: #fff;
+        border: 1px solid #cfdbd5;
+        border-top: 4px solid #b45309;
+        border-radius: 14px;
+        padding: clamp(22px, 4vw, 38px);
+        box-shadow: 0 18px 50px rgba(16, 40, 32, 0.12);
+      }
+      .rf-badge {
+        display: inline-block;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        color: #92400e;
+        background: #fef3c7;
+        border: 1px solid #fcd34d;
+        border-radius: 999px;
+        padding: 4px 12px;
+        margin-bottom: 14px;
+      }
+      .rf h1 {
+        font-size: clamp(22px, 3.4vw, 30px);
+        line-height: 1.3;
+        margin: 0 0 10px;
+        letter-spacing: -0.02em;
+      }
+      .rf-lead {
+        color: #50665e;
+        font-size: 15px;
+        line-height: 1.75;
+        margin: 0 0 20px;
+      }
+      .rf-target {
+        display: grid;
+        gap: 4px;
+        border: 1px dashed #9eafa4;
+        background: #f4f8f5;
+        border-radius: 10px;
+        padding: 14px 16px;
+        margin: 0 0 22px;
+      }
+      .rf-target-label {
+        font-size: 12px;
+        color: #50665e;
+        letter-spacing: 0.06em;
+      }
+      .rf-target-name {
+        font-size: 22px;
+        font-weight: 800;
+        color: #173c32;
+      }
+      .rf-target-path {
+        font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+        font-size: 13px;
+        color: #166554;
+        word-break: break-all;
+      }
+      .rf-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        margin-bottom: 12px;
+      }
+      .rf-trigger {
+        display: inline-block;
+        line-height: 0;
+      }
+      .rf-btn {
+        min-height: 46px;
+        border-radius: 9px;
+        padding: 10px 22px;
+        font: inherit;
+        font-size: 16px;
+        font-weight: 700;
+        cursor: pointer;
+        border: 1px solid transparent;
+        transition: transform 0.05s ease, background 0.15s ease;
+      }
+      .rf-btn:active {
+        transform: translateY(1px);
+      }
+      .rf-btn:focus-visible {
+        outline: 3px solid #ab6e29;
+        outline-offset: 3px;
+      }
+      .rf-primary {
+        background: #175849;
+        color: #fff;
+        box-shadow: 0 8px 20px rgba(23, 88, 73, 0.25);
+      }
+      .rf-primary:hover {
+        background: #1d6b58;
+      }
+      .rf-primary[disabled] {
+        opacity: 0.6;
+        cursor: wait;
+      }
+      .rf-ghost {
+        background: #fff;
+        color: #173c32;
+        border-color: #9eafa4;
+      }
+      .rf-ghost:hover {
+        background: #f1f5f1;
+      }
+      .rf-hint {
+        font-size: 13px;
+        color: #50665e;
+        margin: 6px 0 0;
+      }
+      .rf-error {
+        margin: 12px 0 0;
+        padding: 10px 12px;
+        border-radius: 8px;
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        color: #a22b28;
+        font-size: 14px;
+        line-height: 1.6;
+      }
+      .rf-links {
+        margin-top: 22px;
+        padding-top: 16px;
+        border-top: 1px solid #e2e8e4;
+        font-size: 13px;
+        color: #50665e;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+        align-items: center;
+      }
+      .rf-links a {
+        color: #166554;
+        font-weight: 600;
+        text-decoration: none;
+        border-bottom: 1px solid rgba(22, 101, 84, 0.35);
+      }
+      .rf-links a:hover {
+        border-bottom-color: #166554;
+      }
+      .rf-cred {
+        display: grid;
+        gap: 6px;
+        margin: 0 0 20px;
+        font-size: 13px;
+        font-weight: 700;
+        color: #344e40;
+      }
+      .rf-cred input {
+        width: 100%;
+        border: 1px solid #8caaa3;
+        border-radius: 8px;
+        padding: 10px 12px;
+        font: inherit;
+        font-weight: 400;
+        background: #fff;
+        color: #192e27;
+      }
+      .rf-cred input:focus-visible {
+        outline: 3px solid #ab6e29;
+        outline-offset: 2px;
+      }
+      .rf-foot {
+        max-width: 720px;
+        margin: 14px auto 0;
+        text-align: center;
+        font-size: 12px;
+        color: #7a8a84;
+      }
+    </style>
   </head>
   <body>
     <div id="app"></div>
-    <script type="module" src="/src/main.ts"></script>
+
+    <!--
+      资源故障页（零依赖静态外壳）：
+      只有入口文档（本 HTML）到达、而生产脚本 404/离线时，Vue 不会挂载，
+      由下面的内联引导脚本直接渲染本页。目标模块取自当前地址，恢复动作不离开原模块。
+    -->
+    <section
+      id="resource-fallback"
+      class="rf"
+      data-testid="recovery-page"
+      data-failure-kind="resource"
+      data-error-kind="script-404"
+      role="alert"
+      aria-live="assertive"
+      hidden
+    >
+      <div class="rf-card">
+        <span class="rf-badge" data-testid="recovery-kind">浏览器资源故障 · 脚本未就绪</span>
+        <h1 data-testid="recovery-title">页面文档已到达，但生产脚本暂时取不到</h1>
+        <p class="rf-lead">
+          应用入口脚本返回 404 或已离线时，业务界面无法启动，浏览器不会自动给出恢复入口。
+          值班员可点击下方重试：恢复动作会保留你原先要办理的模块，服务恢复后直接回到该模块，
+          不需要刷新到最新资源列表，也不需要重新登记。
+        </p>
+
+        <div class="rf-target" data-testid="recovery-target" data-module="">
+          <span class="rf-target-label">失败现场 · 原目标模块（书签地址）</span>
+          <strong class="rf-target-name" data-testid="recovery-target-name">正在识别目标模块…</strong>
+          <code class="rf-target-path" data-testid="recovery-target-path"></code>
+        </div>
+
+        <label class="rf-cred" for="recovery-credential-input">
+          <span>已领用的新登记凭据（本次中断涉及凭据恢复时填写；可留空仅重试脚本）</span>
+          <input
+            id="recovery-credential-input"
+            data-testid="recovery-credential-input"
+            type="text"
+            autocomplete="off"
+            placeholder="例如 RC-20261208-SOURCE-001"
+          />
+        </label>
+
+        <div class="rf-actions">
+          <!-- 多层 testid 别名都委托到同一个重试动作，保证只有一轮资源加载、一个应用实例。 -->
+          <span class="rf-trigger" data-testid="retry-entry" data-retry-action="resource">
+            <span class="rf-trigger" data-testid="retry" data-retry-action="resource">
+              <button
+                type="button"
+                id="recovery-retry"
+                class="rf-btn rf-primary"
+                data-testid="recovery-retry"
+                data-retry-action="resource"
+              >
+                重试
+              </button>
+            </span>
+          </span>
+          <button
+            type="button"
+            id="recovery-full-reload"
+            class="rf-btn rf-ghost"
+            data-testid="recovery-full-reload"
+            data-retry-action="reload"
+          >
+            整页刷新当前地址
+          </button>
+        </div>
+
+        <p class="rf-hint" id="recovery-hint" data-testid="recovery-hint">
+          手动重试只发起一轮脚本资源加载；本页不会无限自动刷新。
+        </p>
+        <p class="rf-error" id="recovery-error" data-testid="recovery-error" hidden></p>
+
+        <div class="rf-links">
+          <span>也可以先前往：</span>
+          <a href="/source" data-testid="fallback-link-source">信息源管理</a>
+          <a href="/crawl">采集任务</a>
+          <a href="/inbox">舆情收录</a>
+          <a href="/desk/index.html">旧版受理台</a>
+        </div>
+      </div>
+      <p class="rf-foot">网络舆情智能预警平台 · 资源中断恢复页 · 故障类型：入口脚本加载失败（与业务接口错误区分）</p>
+    </section>
+
+    <script>
+      (function () {
+        'use strict';
+
+        // 与 src/data/modules.ts 的 key→名称保持一致；脚本不可用时仍能辨认目标模块。
+        var MODULE_NAMES = {
+          source: '信息源管理',
+          crawl: '采集任务',
+          inbox: '舆情收录',
+          model: '情感模型',
+          predict: '情感分析',
+          rule: '预警规则',
+          alert: '预警事件',
+          topic: '专题追踪',
+          review: '人工研判',
+          task: '复核任务',
+          label: '标签字典',
+          keyword: '关键词库',
+          report: '舆情报告',
+          trend: '趋势分析',
+          feedback: '标注反馈',
+          retrain: '模型重训',
+          sensitive: '敏感词管理',
+          compete: '竞品分析',
+          verify: '信源核验',
+          dashboard: '监控面板',
+          recovery: '恢复办理中心',
+          desk: '旧版受理台'
+        };
+
+        var root = document.getElementById('resource-fallback');
+        var targetBox = root.querySelector('[data-testid="recovery-target"]');
+        var nameEl = root.querySelector('[data-testid="recovery-target-name"]');
+        var pathEl = root.querySelector('[data-testid="recovery-target-path"]');
+        var hintEl = document.getElementById('recovery-hint');
+        var errorEl = document.getElementById('recovery-error');
+        var retryBtn = document.getElementById('recovery-retry');
+        var credentialInput = document.getElementById('recovery-credential-input');
+
+        var currentPath = window.location.pathname || '/';
+        var currentSearch = window.location.search || '';
+        var currentHash = window.location.hash || '';
+        var parts = currentPath.split('/').filter(Boolean);
+        var moduleKey = parts.length ? parts[0] : '';
+        var moduleName = MODULE_NAMES[moduleKey] || (moduleKey ? moduleKey : '运营概览');
+
+        targetBox.setAttribute('data-module', moduleKey || 'overview');
+        nameEl.textContent = moduleName;
+        pathEl.textContent = currentPath + currentSearch + currentHash;
+        // 按钮可见文本就是「重试」，无障碍名保持精确，便于角色/文本定位。
+
+        function readCredential() {
+          var credential = '';
+          try {
+            var params = new URLSearchParams(currentSearch);
+            credential =
+              params.get('credential') || params.get('ticket') || params.get('rc') || params.get('receipt') || '';
+          } catch (e) {
+            credential = '';
+          }
+          if (!credential) {
+            try {
+              credential = window.sessionStorage.getItem('workbench.recovery.credential') || '';
+            } catch (e2) {
+              credential = '';
+            }
+          }
+          return credential;
+        }
+        var credential = readCredential();
+        if (credential && credentialInput) {
+          credentialInput.value = credential;
+        }
+
+        var failureShown = false;
+
+        function showFailure(detail) {
+          if (window.__WORKBENCH_MOUNTED__) return;
+          failureShown = true;
+          root.hidden = false;
+          root.setAttribute('data-state', 'failed');
+          if (detail) {
+            errorEl.textContent = detail;
+            errorEl.hidden = false;
+          }
+        }
+
+        var fallbackRemoved = false;
+        function hideFailure() {
+          root.hidden = true;
+          root.setAttribute('data-state', 'recovered');
+          // Vue 已接管页面：把静态故障外壳移出文档，避免其中的 testid/文案
+          // 与应用内的恢复控件在健康页面上同时存在而产生定位歧义。
+          if (!fallbackRemoved) {
+            fallbackRemoved = true;
+            if (root.parentNode) root.parentNode.removeChild(root);
+          }
+        }
+
+        function isEntryScript(el) {
+          if (!el || el.tagName !== 'SCRIPT') return false;
+          if (el.getAttribute && el.getAttribute('data-app-entry') === 'true') return true;
+          var src = el.src || '';
+          if (/\/src\/main\.ts(\?|#|$)/.test(src)) return true;
+          if (/\/assets\/index-[A-Za-z0-9_-]+\.js(\?|#|$)/.test(src)) return true;
+          // 开发服务器还会注入 /@vite/client，不能把它误判为业务入口。
+          if (el.type === 'module' && src && src.indexOf('/@vite/client') === -1 &&
+            src.indexOf('/@id/') === -1 && src.indexOf('/node_modules/') === -1 &&
+            /(^|\/)(index|main)(-[A-Za-z0-9_-]+)?\.js(\?|#|$)/.test(src)) {
+            return true;
+          }
+          return false;
+        }
+
+        // 资源加载错误不冒泡，必须在捕获阶段监听 window。
+        window.addEventListener(
+          'error',
+          function (event) {
+            var target = event && event.target;
+            if (target && target.tagName === 'SCRIPT' && isEntryScript(target)) {
+              showFailure('入口脚本加载失败（HTTP 404 或静态服务离线）：' + (target.src || '应用入口脚本'));
+            }
+          },
+          true
+        );
+
+        window.addEventListener('workbench:mounted', hideFailure);
+
+        var mountPoll = window.setInterval(function () {
+          if (window.__WORKBENCH_MOUNTED__) {
+            hideFailure();
+            window.clearInterval(mountPoll);
+          }
+        }, 180);
+        window.setTimeout(function () {
+          window.clearInterval(mountPoll);
+        }, 30000);
+
+        // 兜底：脚本既没有触发 error 也没有挂载（例如请求被挂起后超时），12 秒后给出故障页。
+        // 真正的 404 由资源 error 捕获立即触发，不依赖这个定时器。
+        window.setTimeout(function () {
+          if (!window.__WORKBENCH_MOUNTED__ && !failureShown) {
+            showFailure('等待应用入口超时：生产脚本可能已离线，请手动重试。');
+          }
+        }, 12000);
+
+        var attempts = 0;
+        var busy = false;
+
+        function findEntrySrc() {
+          var marked = document.querySelector('script[data-app-entry="true"]');
+          if (marked && marked.src) return marked.src;
+          var scripts = Array.prototype.slice.call(document.querySelectorAll('script[type="module"][src]'));
+          for (var i = 0; i < scripts.length; i += 1) {
+            if (isEntryScript(scripts[i])) return scripts[i].src;
+          }
+          return '/src/main.ts';
+        }
+
+        function waitForMounted(timeoutMs) {
+          return new Promise(function (resolve) {
+            var started = Date.now();
+            var timer = window.setInterval(function () {
+              if (window.__WORKBENCH_MOUNTED__) {
+                window.clearInterval(timer);
+                resolve(true);
+              } else if (Date.now() - started > timeoutMs) {
+                window.clearInterval(timer);
+                resolve(false);
+              }
+            }, 150);
+          });
+        }
+
+        // 一轮重试 = 重新注入一次入口模块脚本；同一文档内只启动一个 Vue 实例。
+        function retryResource() {
+          if (busy) return Promise.resolve();
+          busy = true;
+          attempts += 1;
+          var activeCredential = (credentialInput && credentialInput.value.trim()) || credential || '';
+          root.setAttribute('data-attempts', String(attempts));
+          retryBtn.disabled = true;
+          retryBtn.setAttribute('aria-busy', 'true');
+          errorEl.hidden = true;
+          hintEl.textContent = '正在发起第 ' + attempts + ' 轮脚本加载，完成后自动回到「' + moduleName + '」…';
+
+          var intent = {
+            target: currentPath + currentSearch + currentHash,
+            credential: activeCredential,
+            at: Date.now(),
+            attempts: attempts
+          };
+          try {
+            window.sessionStorage.setItem('workbench.recovery.intent', JSON.stringify(intent));
+            if (activeCredential) {
+              window.sessionStorage.setItem('workbench.recovery.credential', activeCredential);
+            }
+          } catch (storageError) {
+            /* 隐私模式等场景下存储不可用不影响加载重试 */
+          }
+
+          var src = findEntrySrc();
+          var retryUrl = src + (src.indexOf('?') === -1 ? '?' : '&') +
+            'recovery_attempt=' + attempts + '&t=' + Date.now();
+
+          var scriptEl = document.createElement('script');
+          scriptEl.type = 'module';
+          scriptEl.setAttribute('data-recovery-retry', '1');
+          scriptEl.src = retryUrl;
+
+          var loadOutcome = new Promise(function (resolve, reject) {
+            scriptEl.addEventListener('load', function () {
+              resolve('loaded');
+            });
+            scriptEl.addEventListener('error', function () {
+              reject(new Error('入口脚本仍返回 404 或无法访问，静态服务可能尚未恢复。'));
+            });
+          });
+
+          return document.head.appendChild(scriptEl) && loadOutcome
+            .then(function () {
+              return waitForMounted(15000);
+            })
+            .then(function (mounted) {
+              if (mounted) {
+                hideFailure();
+                return;
+              }
+              throw new Error('入口脚本已下载，但应用在限定时间内未能启动。');
+            })
+            .catch(function (err) {
+              errorEl.textContent = (err && err.message) ? err.message : '重试失败，请稍后再试。';
+              errorEl.hidden = false;
+              hintEl.textContent = '第 ' + attempts + ' 轮重试已结束，不会自动继续刷新；确认服务恢复后可再次手动点击重试。';
+            })
+            .finally(function () {
+              busy = false;
+              retryBtn.disabled = false;
+              retryBtn.removeAttribute('aria-busy');
+            });
+        }
+
+        // 事件委托：按钮及 testid 别名包裹层共用同一动作，且 busy 守卫保证不重复启动。
+        root.addEventListener('click', function (event) {
+          var node = event.target;
+          var trigger = null;
+          while (node && node !== root) {
+            if (node.getAttribute && node.getAttribute('data-retry-action')) {
+              trigger = node;
+              break;
+            }
+            node = node.parentNode;
+          }
+          if (!trigger) return;
+          event.preventDefault();
+          if (trigger.getAttribute('data-retry-action') === 'reload') {
+            window.location.reload();
+            return;
+          }
+          retryResource();
+        });
+
+        // 暴露给自动化核对与排障：故障页只提供受控的单轮重试。
+        window.__RECOVERY_FALLBACK__ = {
+          moduleKey: moduleKey,
+          moduleName: moduleName,
+          target: currentPath + currentSearch + currentHash,
+          credential: credential,
+          attempts: function () {
+            return attempts;
+          },
+          retry: retryResource
+        };
+      })();
+    </script>
+    <script type="module" data-app-entry="true" src="/src/main.ts"></script>
   </body>
 </html>

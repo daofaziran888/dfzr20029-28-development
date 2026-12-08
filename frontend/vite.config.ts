@@ -26,6 +26,18 @@ export default defineConfig({
       },
     },
   },
+  // 生产构建用 `vite preview` 验证时同样代理 /api，避免静态预览下业务接口 404。
+  preview: {
+    host: '127.0.0.1',
+    port: 4173,
+    strictPort: false,
+    proxy: {
+      '/api': {
+        target: proxyTarget,
+        changeOrigin: true,
+      },
+    },
+  },
   build: {
     outDir: 'dist',
     sourcemap: false,

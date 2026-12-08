@@ -1,4 +1,5 @@
 import { request } from './client'
+import { ApiRequestError } from './client'
 import { moduleMeta } from '@/data/modules'
 import type { ActionResult, EntryRow, OverviewResult, PageResult } from '@/data/types'
 
@@ -13,8 +14,15 @@ export async function listEntries(
   const items: EntryRow[] = []
   for (let page = 1; ; page++) {
     query.set('page', String(page))
-    const response = await request(`/api/${key}?${query}`)
-    if (!response.ok) throw new Error('业务数据读取失败')
+    const path = `/api/${key}?${query}`
+    const response = await request(path)
+    if (!response.ok) {
+      throw new ApiRequestError(`来源查询失败：业务接口返回 ${response.status}`, {
+        kind: 'http',
+        status: response.status,
+        url: path,
+      })
+    }
     const result: PageResult = await response.json()
     items.push(...result.items)
     if (!result.items.length || items.length >= result.total) {
